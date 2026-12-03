@@ -1,0 +1,779 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<title>AI-КОНТЕНТ для учеников</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;0,700;1,500;1,600&family=Manrope:wght@400;500;600;700;800&display=swap">
+<style>
+/* Макет: журнальный учебник ТАТЕВ — слева оглавление с прогрессом, справа урок из раскрывающихся блоков,
+   промпты на графите, кнопки на официальные сайты. Сознательно один светлый образ — фирменная бумага. */
+:root{
+  --milk:#F4EEE9; --paper:#FBF8F5; --band:#E9DFD6; --ink:#2E2A28; --muted:#6B625C;
+  --line:rgba(46,42,40,.16); --terra:#C56245; --terra-deep:#A64D34; --terra-soft:rgba(197,98,69,.10); --terra-light:#EBA88C;
+  --blue:#7FAEC6; --blue-soft:rgba(127,174,198,.22); --code-fg:#F4EEE9; --white:#FFFDFB;
+  --serif:"Cormorant Garamond",Georgia,"Times New Roman",serif;
+  --sans:"Manrope","Helvetica Neue",Arial,sans-serif;
+  --mono:ui-monospace,"SF Mono",Menlo,Consolas,monospace;
+  color-scheme:light;
+}
+*{box-sizing:border-box}
+body{background:var(--milk);color:var(--ink);font:400 17px/1.6 var(--sans);
+  padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:0 70px}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--milk)}
+a{color:var(--ink);text-decoration-color:var(--terra);text-decoration-thickness:2px;text-underline-offset:3px}
+button{font:inherit;color:inherit;cursor:pointer}
+:focus-visible{outline:2px solid var(--terra);outline-offset:3px}
+p{margin:0;text-wrap:pretty}
+h1,h2,h3{text-wrap:balance;margin:0}
+.wrap{max-width:1180px;margin:0 auto}
+
+.run{display:flex;flex-wrap:wrap;gap:6px 24px;padding-block:22px 14px;border-bottom:1px solid var(--line);font-size:.75rem}
+.run strong{letter-spacing:.12em;text-transform:uppercase}
+.run span{color:var(--muted)}
+
+/* обложка модуля */
+.cover{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,.75fr);gap:28px 56px;align-items:end;padding-block:clamp(28px,6vw,64px) 34px;border-bottom:1px solid var(--line)}
+.rubrics{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:18px}
+.rubric{padding:6px 12px;font:800 .72rem/1 var(--sans);letter-spacing:.16em;text-transform:uppercase}
+.rubric.t{background:var(--terra);color:var(--milk)}
+.rubric.b{background:var(--blue);color:var(--ink)}
+.cover h1{font:600 clamp(2.8rem,7vw,5rem)/1 var(--serif);letter-spacing:-.01em;margin-bottom:16px}
+.cover h1 em,.lh h2 em{font-style:italic;color:var(--terra)}
+.lede{font-size:1.15rem;line-height:1.5;max-width:36em}
+.meter{display:grid;gap:10px;padding:20px 22px;background:var(--white);border-top:2px solid var(--ink)}
+.meter b{font:600 2.6rem/1 var(--serif);color:var(--terra);font-variant-numeric:lining-nums}
+.meter span{font-size:.85rem;color:var(--muted)}
+.mbar{height:8px;background:var(--band);overflow:hidden}
+.mbar i{display:block;height:100%;width:0;background:var(--terra);transition:width .8s cubic-bezier(.22,1,.36,1)}
+.dates{display:flex;flex-wrap:wrap;gap:6px 18px;font-size:.85rem}
+.dates b{font:inherit;font-weight:800;color:var(--ink)}
+
+.grid{display:grid;grid-template-columns:250px minmax(0,1fr);gap:44px;align-items:start;margin-top:30px}
+.grid>*{min-width:0}
+
+/* оглавление */
+nav.toc{position:sticky;top:calc(env(safe-area-inset-top,0px) + 16px);display:flex;flex-direction:column}
+nav.toc .sep{font:800 .66rem/1.3 var(--sans);text-transform:uppercase;letter-spacing:.16em;color:var(--muted);padding:16px 0 6px}
+nav.toc .sep:first-child{padding-top:0}
+nav.toc button{display:grid;grid-template-columns:46px 1fr 20px;gap:6px;align-items:baseline;text-align:left;border:0;border-top:1px solid var(--line);background:none;padding:11px 0}
+nav.toc .no{font:800 1.05rem/1 var(--sans);color:var(--terra);font-variant-numeric:tabular-nums}
+nav.toc .nm{font-size:.9rem;font-weight:600;line-height:1.3}
+nav.toc .ok{width:16px;height:16px;border:1.5px solid var(--line);align-self:center;display:grid;place-content:center}
+nav.toc .ok.on{background:var(--terra);border-color:var(--terra)}
+nav.toc .ok.on::after{content:"";width:8px;height:5px;border:solid var(--milk);border-width:0 0 2px 2px;transform:rotate(-45deg) translate(1px,-1px)}
+nav.toc button:hover .nm{color:var(--terra)}
+nav.toc button[aria-current="true"] .nm{color:var(--terra);font-weight:800}
+nav.toc button[aria-current="true"]{box-shadow:inset 3px 0 0 var(--terra);padding-left:10px}
+
+/* урок */
+main{min-width:0}
+.lh{display:grid;gap:14px;padding-bottom:24px;border-bottom:1px solid var(--line)}
+.lh h2{font:600 clamp(2.2rem,5vw,3.6rem)/1.02 var(--serif)}
+.can{background:var(--blue-soft);padding:14px 18px;font-size:1rem;max-width:44em}
+.can b{font-weight:800}
+.need{display:flex;flex-wrap:wrap;gap:8px;align-items:center;font-size:.85rem;color:var(--muted)}
+.chip{font:600 .78rem var(--mono);background:var(--band);color:var(--ink);padding:3px 9px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.tbtn{border:1px solid var(--ink);background:transparent;padding:8px 14px;font:700 .82rem var(--sans);min-height:38px}
+.tbtn:hover{background:var(--band)}
+
+/* блоки урока */
+.blocks{display:grid;margin-top:6px}
+.blk{border-bottom:1px solid var(--line);animation:rise .6s cubic-bezier(.22,1,.36,1) both;animation-delay:calc(var(--i,0) * 70ms)}
+@keyframes rise{from{transform:translateY(14px)}to{transform:none}}
+.bh{width:100%;display:grid;grid-template-columns:76px minmax(0,1fr) 32px;gap:14px;align-items:center;border:0;background:none;text-align:left;padding:22px 0}
+.bh .bn{font:800 2.1rem/1 var(--sans);color:var(--terra);font-variant-numeric:tabular-nums;letter-spacing:-.02em}
+.bh h3{font:600 clamp(1.45rem,2.6vw,1.9rem)/1.15 var(--serif)}
+.bh small{display:block;font:500 .85rem/1.4 var(--sans);color:var(--muted);margin-top:4px}
+.bh .pm{width:30px;height:30px;border:1.5px solid var(--ink);position:relative;transition:background .2s,transform .3s}
+.bh .pm::before,.bh .pm::after{content:"";position:absolute;left:50%;top:50%;width:12px;height:2px;background:var(--ink);transform:translate(-50%,-50%)}
+.bh .pm::after{transform:translate(-50%,-50%) rotate(90deg);transition:transform .3s}
+.blk.open .pm{background:var(--terra);border-color:var(--terra);transform:rotate(180deg)}
+.blk.open .pm::before,.blk.open .pm::after{background:var(--milk)}
+.blk.open .pm::after{transform:translate(-50%,-50%) rotate(0)}
+.bh:hover h3{color:var(--terra)}
+.bb{display:grid;gap:16px;padding:0 0 28px 90px}
+.blk:not(.open) .bb{display:none}
+.blk.open .bb>*{animation:fadein .45s ease both}
+@keyframes fadein{from{transform:translateY(6px)}to{transform:none}}
+.bb p{max-width:66ch}
+.bb ul{margin:0;padding-left:0;list-style:none;display:grid;gap:8px;max-width:66ch}
+.bb ul li{position:relative;padding-left:22px}
+.bb ul li::before{content:"";position:absolute;left:2px;top:.62em;width:8px;height:8px;background:var(--terra)}
+ol.steps{list-style:none;counter-reset:f;margin:0;padding:0;max-width:70ch}
+ol.steps li{counter-increment:f;display:grid;grid-template-columns:40px minmax(0,1fr);gap:10px;padding:10px 0;border-top:1px solid var(--line)}
+ol.steps li::before{content:counter(f,decimal-leading-zero);font:800 1rem/1.6 var(--sans);color:var(--terra)}
+.quote{font:italic 600 clamp(1.4rem,2.6vw,1.9rem)/1.25 var(--serif);border-left:3px solid var(--terra);padding-left:16px;max-width:30em}
+
+/* карточки сервисов */
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(185px,1fr));gap:12px}
+.card{background:var(--white);border-top:2px solid var(--ink);padding:16px 18px 18px;display:flex;flex-direction:column;gap:8px;transition:transform .25s,box-shadow .25s}
+.card:hover{transform:translateY(-3px);box-shadow:0 14px 26px -18px rgba(46,42,40,.45)}
+.card.t{border-top-color:var(--terra)} .card.b{border-top-color:var(--blue)}
+.card h4{margin:0;font:700 1.05rem/1.3 var(--sans)}
+.card p{font-size:.94rem;color:var(--muted)}
+.tag{align-self:flex-start;font:800 .66rem/1 var(--sans);letter-spacing:.12em;text-transform:uppercase;padding:5px 8px;background:var(--band)}
+.tag.ok{background:var(--blue);color:var(--ink)} .tag.vpn{background:var(--terra);color:var(--milk)}
+.go{margin-top:auto;align-self:flex-start;display:inline-flex;align-items:center;gap:8px;font:800 .82rem var(--sans);text-decoration:none;border:1px solid var(--ink);padding:8px 12px;transition:background .2s,color .2s}
+.go::after{content:"↗";transition:transform .2s}
+.go:hover{background:var(--ink);color:var(--milk)}
+.go:hover::after{transform:translate(2px,-2px)}
+.links{display:flex;flex-wrap:wrap;gap:8px}
+
+/* вкладки */
+.tabs{border-top:1px solid var(--ink)}
+.tabs .tl{display:flex;flex-wrap:wrap;gap:0 4px;border-bottom:1px solid var(--line)}
+.tabs .tl button{border:0;background:none;padding:10px 12px 8px;font:800 .72rem var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--muted);border-bottom:3px solid transparent;transition:color .2s,border-color .2s}
+.tabs .tl button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--terra)}
+.tabs .tp{padding:12px 0 0;display:grid;gap:8px}
+
+/* промпт */
+.prompt{background:var(--ink);color:var(--code-fg);max-width:780px}
+.prompt .ph{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:10px 12px 10px 16px;border-bottom:1px solid rgba(244,238,233,.14)}
+.prompt .ph span{font:800 .7rem/1.2 var(--sans);letter-spacing:.14em;text-transform:uppercase;padding:6px 10px;background:var(--blue);color:var(--ink)}
+.prompt .ph span.t{background:var(--terra);color:var(--milk)}
+.prompt .ph button{font:700 .82rem var(--sans);color:var(--code-fg);background:transparent;border:1px solid rgba(244,238,233,.45);padding:7px 14px;min-height:38px;transition:background .2s}
+.prompt .ph button:hover{background:rgba(244,238,233,.12)}
+.prompt .ph button.done{background:var(--terra);border-color:var(--terra)}
+.prompt pre{margin:0;padding:14px 16px 18px;white-space:pre-wrap;overflow-wrap:anywhere;font:.86rem/1.6 var(--mono)}
+
+/* заметки */
+.note{background:var(--blue-soft);padding:14px 18px;max-width:72ch}
+.note.t{background:var(--terra-soft)}
+.note .nl{display:flex;align-items:center;gap:9px;font:800 .72rem/1.2 var(--sans);letter-spacing:.12em;text-transform:uppercase;margin-bottom:6px}
+.note .nl::before{content:"";width:9px;height:9px;background:var(--blue)}
+.note.t .nl::before{background:var(--terra)}
+
+/* показать ответ */
+.reveal{border:1px dashed var(--ink);padding:14px 18px;max-width:72ch}
+.reveal button{border:0;background:none;padding:0;font:800 .82rem var(--sans);letter-spacing:.06em;color:var(--terra);text-decoration:underline;text-underline-offset:3px}
+.reveal .ans{margin-top:10px;animation:fadein .4s ease both}
+
+/* таблицы */
+.tw{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:.93rem;min-width:520px}
+th{text-align:left;font:800 .7rem/1.3 var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);padding:10px 14px 10px 0;border-bottom:2px solid var(--ink)}
+td{padding:10px 14px 10px 0;border-bottom:1px solid var(--line);vertical-align:top}
+td:first-child{font-weight:700}
+.tree{font:.88rem/1.75 var(--mono);background:var(--white);border:1px solid var(--line);padding:12px 16px;overflow-x:auto;white-space:pre}
+.tree b{color:var(--terra)}
+code{font-family:var(--mono);font-size:.9em;background:rgba(46,42,40,.07);padding:1px 5px;border-radius:3px}
+.split{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0;border-top:2px solid var(--ink)}
+.split>div{padding:12px 18px 14px 0;min-width:0}
+.split>div+div{border-left:1px solid var(--line);padding-left:18px}
+.split .sl{font:800 .72rem var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--terra);margin-bottom:8px}
+.split .sl.no{color:var(--muted)}
+.flowline{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+.flowline span{background:var(--white);border:1.5px solid var(--ink);padding:8px 12px;font-weight:700;font-size:.92rem}
+.flowline span.acc{background:var(--terra);border-color:var(--terra);color:var(--milk)}
+.flowline i{font-style:normal;color:var(--terra);font-weight:800}
+
+/* задание */
+.hw{margin-top:26px;background:var(--white);border-top:2px solid var(--ink);padding:22px 24px 24px;display:grid;gap:14px}
+.hw h3{font:600 1.8rem/1.1 var(--serif)}
+.hw h3 em{color:var(--terra)}
+.check{list-style:none;padding:0;margin:0;display:grid}
+.check li{border-top:1px solid var(--line)}
+.check label{display:flex;gap:14px;align-items:flex-start;padding:11px 0;cursor:pointer}
+.check input{appearance:none;flex:none;width:22px;height:22px;border:1.5px solid var(--ink);margin:2px 0 0;display:grid;place-content:center;cursor:pointer;background:transparent;transition:background .2s}
+.check input:checked{background:var(--terra);border-color:var(--terra)}
+.check input:checked::after{content:"";width:10px;height:6px;border:solid var(--milk);border-width:0 0 2.5px 2.5px;transform:rotate(-45deg) translate(1px,-1px)}
+.check input:checked+span{color:var(--muted);text-decoration:line-through;text-decoration-color:var(--terra)}
+.donebox{border-left:3px solid var(--terra);padding-left:14px}
+.donebox b{color:var(--terra)}
+.finish{justify-self:start;display:inline-flex;align-items:center;gap:10px;border:0;background:var(--terra);color:var(--milk);padding:12px 18px;font:800 .9rem var(--sans);transition:transform .2s,background .2s}
+.finish:hover{transform:translateY(-2px)}
+.finish.on{background:var(--ink)}
+.pager{display:flex;justify-content:space-between;gap:10px;margin-top:24px;padding-top:18px;border-top:2px solid var(--ink);flex-wrap:wrap}
+.btn{border:1px solid var(--ink);background:transparent;padding:10px 16px;font:700 .88rem var(--sans);min-height:42px}
+.btn.primary{background:var(--terra);border-color:var(--terra);color:var(--milk)}
+.btn:hover{transform:translateY(-1px)}
+
+.final{margin-top:40px;padding:clamp(22px,4vw,40px);background:var(--white);border-top:2px solid var(--ink);display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,.7fr);gap:22px;align-items:end}
+.sig{font:italic 600 2rem/1.1 var(--serif);color:var(--terra)}
+.final p{color:var(--muted);font-size:.95rem}
+.final img{display:block;width:min(100%,220px);height:auto;justify-self:end}
+
+@media (max-width:960px){
+  .cover,.final{grid-template-columns:1fr}
+  .final img{justify-self:start}
+  .grid{grid-template-columns:1fr;gap:18px}
+  nav.toc{position:static;flex-direction:row;overflow-x:auto;gap:14px;padding-bottom:6px;border-bottom:1px solid var(--line)}
+  nav.toc .sep{display:none}
+  nav.toc button{min-width:200px;border-top:0;grid-template-columns:38px minmax(0,1fr) 18px}
+  nav.toc button[aria-current="true"]{box-shadow:inset 0 -3px 0 var(--terra);padding-left:0}
+  .bh{grid-template-columns:52px minmax(0,1fr) 32px}
+  .bb{padding-left:0}
+  .split{grid-template-columns:1fr}
+  .split>div+div{border-left:0;padding-left:0;border-top:1px solid var(--line)}
+}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+<style>body{margin:0}</style>
+</head>
+<body>
+<div class="wrap" lang="ru">
+  <div class="run"><strong>ТАТЕВ · AI Мастерская</strong><span>Курс «ИИ для бухгалтера» · материалы модуля 3</span></div>
+
+  <header class="cover">
+    <div>
+      <div class="rubrics"><span class="rubric t">Модуль 3</span><span class="rubric b">6 уроков · 3 ч 15 мин</span></div>
+      <h1>AI-<em>КОНТЕНТ</em></h1>
+      <p class="lede">Контент-завод для бухгалтера: свой брендбук, план до конца года, монтаж с ИИ, клон голоса, автопилот, автопостинг с ВКонтакте и разбор статистики. Показываем на Claude Code и Codex, есть путь без VPN.</p>
+    </div>
+    <div class="meter" aria-live="polite">
+      <b id="mCount">0 из 6</b><span>уроков отмечено пройденными</span>
+      <div class="mbar"><i id="mBar"></i></div>
+      <div class="dates"><span><b>Пт 04.12</b> — разбор модуля 3</span><span><b>до Пн 07.12</b> — домашние задания</span></div>
+    </div>
+  </header>
+
+  <div class="grid">
+    <nav class="toc" id="toc" aria-label="Уроки модуля"></nav>
+    <main id="main"></main>
+  </div>
+
+  <section class="final">
+    <div><p class="sig">Татев Багрян</p><p>Налоговый консультант, эксперт по ИИ и автоматизации бухгалтерского бизнеса. Видео уроков — на платформе курса, здесь — материалы к ним.</p></div>
+    <img src="logo.png" alt="Логотип ТАТЕВ, бухгалтерское агентство" width="600" height="399">
+  </section>
+</div>
+
+<script>
+const P = {
+'brand':`Вот паспорт моего бренда: [вставьте текст BRAND.md].
+Работай строго по нему: цвета, шрифты, тон и запрещённые слова. Новых цветов и шрифтов не придумывай. Если чего-то в паспорте нет — спроси меня.`,
+'check':`Проверь этот текст перед публикацией:
+— нет обещаний результата («заработаете», «гарантированно», «точно сэкономите»);
+— налоговые даты, ставки и нормы помечены «[проверить]», если я их не сверила;
+— нет данных клиентов: имён, ИНН, сумм из их документов;
+— первая фраза — боль или вопрос клиента.
+Выпиши, что нашёл, и предложи исправленный вариант. Смысл не меняй.
+[текст]`
+};
+const L = {
+ chatgpt:{t:'chatgpt.com',u:'https://chatgpt.com'}, claude:{t:'claude.ai',u:'https://claude.ai'},
+ codex:{t:'openai.com/codex',u:'https://openai.com/codex'}, giga:{t:'giga.chat',u:'https://giga.chat'},
+ deepseek:{t:'chat.deepseek.com',u:'https://chat.deepseek.com'},
+ shedevrum:{t:'shedevrum.ai',u:'https://shedevrum.ai'},
+ bbguide:{t:'Инструкция «Брендбук с ИИ за один вечер»',u:'https://claude.ai/artifact/ENF8Cf1MJF2j2ZoUNN2zNZ'},
+ gfonts:{t:'fonts.google.com',u:'https://fonts.google.com'},
+ sheets:{t:'sheets.google.com',u:'https://sheets.google.com'},
+ drive:{t:'drive.google.com',u:'https://drive.google.com'},
+ node:{t:'nodejs.org',u:'https://nodejs.org'}, remotion:{t:'remotion.dev',u:'https://www.remotion.dev'},
+ python:{t:'python.org',u:'https://www.python.org'}, ffmpeg:{t:'ffmpeg.org',u:'https://ffmpeg.org'},
+ whisper:{t:'faster-whisper на GitHub',u:'https://github.com/SYSTRAN/faster-whisper'},
+ chrome:{t:'google.com/chrome',u:'https://www.google.com/chrome/'},
+ el:{t:'elevenlabs.io',u:'https://elevenlabs.io'},
+ elsign:{t:'elevenlabs.io/sign-up',u:'https://elevenlabs.io/sign-up'},
+ elprice:{t:'elevenlabs.io/pricing',u:'https://elevenlabs.io/pricing'},
+ elvoices:{t:'elevenlabs.io/app/voice-lab',u:'https://elevenlabs.io/app/voice-lab'},
+ elkeys:{t:'elevenlabs.io/app/settings/api-keys',u:'https://elevenlabs.io/app/settings/api-keys'},
+ elivc:{t:'Инструкция по быстрому клону',u:'https://elevenlabs.io/docs/product-guides/voices/voice-cloning/instant-voice-cloning'},
+ elauth:{t:'Ключи API и права',u:'https://elevenlabs.io/docs/api-reference/authentication'},
+ elts:{t:'Озвучка с таймингом слов',u:'https://elevenlabs.io/docs/api-reference/text-to-speech/convert-with-timestamps'},
+ elterms:{t:'Условия ElevenLabs',u:'https://elevenlabs.io/terms-of-use'},
+ metricool:{t:'metricool.com',u:'https://metricool.com'},
+ smmplanner:{t:'smmplanner.com',u:'https://smmplanner.com'},
+ postmypost:{t:'postmypost.io',u:'https://postmypost.io'},
+ livedune:{t:'livedune.com',u:'https://livedune.com'},
+ smmbox:{t:'smmbox.com',u:'https://smmbox.com'}
+};
+const LESSONS = [
+/* ================= 3.1 ================= */
+{id:'l1',no:'3.1',block:'Бренд и план',title:'Свой брендбук с ИИ',
+ can:'пройти с ИИ интервью о своём деле и собрать платформу бренда, палитру с HEX-кодами, пару шрифтов, логотип, брендбук одним листом, текстовый паспорт бренда BRAND.md и паспорт видеостиля для Reels.',
+ need:['ChatGPT — для картинок','Claude или ChatGPT — для текста','Без VPN: GigaChat','Своё фото для листа брендбука','Папка «03-Брендбук»'],
+ blocks:[
+ {h:'Зачем бухгалтеру брендбук',s:'Это инструкция для ИИ, а не картинка для красоты',c:[
+  {p:'Брендбук — это договорённость о стиле: цвета, шрифты, тон, как выглядит логотип. Без неё каждый новый чат с ИИ рисует по-своему, и аккаунт превращается в сборник чужих картинок.'},
+  {flow:['Анкета','Смысл бренда','Цвета и шрифты','Логотип','Лист брендбука','BRAND.md','Видеостиль']},
+  {p:'Свой брендбук я собрала с ИИ за вечер. По нему сделаны мои гайды, сторис, сайты и Reels. Мой слоган: «В цифрах точно. В бизнесе спокойно».'},
+  {links:['bbguide']},
+  {note:'В инструкции «Брендбук с ИИ за один вечер» анкета на шаге 01 собирает первый промпт за вас: вы заполняете поля своими данными и копируете готовый текст. Промпты ниже — те же, их можно брать и отсюда.'}]},
+ {h:'Анкета и смысл бренда',s:'Сначала интервью, потом картинки',c:[
+  {steps:['Откройте новый чат. Весь брендбук делаем <b>в одном чате</b> от начала до конца, чтобы ИИ помнил разговор','Вставьте промпт 1 со своими данными и отвечайте на вопросы ИИ по одному','Отвечайте живо, как подруге. «Хочу, чтобы клиент выдыхал» даёт больше, чем «солидно и надёжно»','Когда вопросы закончатся — промпт 2, выберите слоган']},
+  {prompt:{l:'Промпт 1 · Интервью',t:`Ты — бренд-стратег и арт-директор. Помоги мне создать фирменный стиль и брендбук.
+
+Обо мне:
+— имя или название: [имя или название]
+— чем занимаюсь: [чем занимаетесь]
+— мои клиенты: [кто ваши клиенты]
+— мои ценности: [ваши ценности]
+— что мне нравится визуально: [что нравится]
+
+Сначала задай мне 7–10 уточняющих вопросов по одному: о клиентах, конкурентах, характере бренда, референсах, что мне точно не нравится. Жди моего ответа на каждый вопрос. Ничего не рисуй и не предлагай, пока не закончим интервью.`}},
+  {prompt:{l:'Промпт 2 · Платформа бренда',t:`По моим ответам собери платформу бренда:
+1. Позиционирование в одном предложении: кто я, для кого и чем отличаюсь.
+2. 3–5 ценностей бренда, каждая с коротким пояснением.
+3. Тон общения: как я говорю с клиентами, 5 правил «так говорим / так не говорим».
+4. 5 вариантов слогана, коротких, до 6 слов, на русском.
+5. Характер бренда тремя прилагательными.
+
+Пиши простым языком, без маркетинговых штампов. Отметь, какой слоган рекомендуешь и почему.`}},
+  {tabs:{'Claude':'<p>Интервью, платформа, цвета и паспорт — в Claude. Картинки Claude не рисует: логотип и лист брендбука делаем в ChatGPT.</p>','ChatGPT':'<p>Всё в одном чате ChatGPT: и тексты, и картинки. Так удобнее всего.</p>','Без VPN':'<p>GigaChat — те же промпты для текста. Картинки — Kandinsky в GigaChat или Шедеврум. Русские буквы на картинках они пишут с ошибками чаще [проверить на дату записи].</p>'}},
+  {links:['chatgpt','claude','giga','shedevrum']}]},
+ {h:'Цвета, шрифты, логотип',s:'4–6 цветов, пара шрифтов, логотип со смыслом',c:[
+  {prompt:{l:'Промпт 3 · Палитра и шрифты',t:`Подбери визуальный стиль под нашу платформу бренда.
+
+Цвета: 4–6 цветов с HEX-кодами. Для каждого: название, роль (фон, основной текст, акцент, второй акцент) и почему он подходит бренду. Проверь, что текст читается на фоне.
+
+Шрифты: пара из Google Fonts с поддержкой кириллицы — один для заголовков, один для текста. Объясни выбор.
+
+Дай 2 варианта стиля, разных по настроению, чтобы мне было из чего выбрать.`}},
+  {table:{h:['Роль','Мой цвет','HEX'],r:[['Фон','молочный','#F4EEE9'],['Текст','графит','#2E2A28'],['Акцент','терракота','#C56245'],['Второй акцент','голубой','#7FAEC6']]}},
+  {p:'Шрифты проверьте на <a class="go" href="https://fonts.google.com" target="_blank" rel="noopener">fonts.google.com</a>: напишите в окне просмотра «Налоговый календарь» — все ли буквы на месте.'},
+  {prompt:{l:'Промпт 4 · Логотип (картинка, ChatGPT)',t:`Создай логотип для бренда «[название]».
+Подпись под ним: «[чем занимаетесь]».
+Смысл, который должен читаться: [история имени или главная идея бренда].
+
+Стиль: элегантный, премиальный, много воздуха, без лишних деталей.
+Цвета строго из нашей палитры: [вставьте HEX-коды].
+Фон светлый, однотонный. Буквы чёткие, текст на русском без ошибок.
+Сделай 3 разных направления: только надпись; надпись со знаком; знак отдельно.`}},
+  {note:'Дайте ИИ историю. Имя Татев значит «дать крылья», и в моём логотипе появилось крыло.'},
+  {warn:'Нейросети, которые рисуют, путают буквы в русских словах. Нашли ошибку — попросите перерисовать и назовите слово по буквам. Для печати и вывески логотип отдайте дизайнеру: его нужно отрисовать в вектор.'}]},
+ {h:'Брендбук листом и паспорт BRAND.md',s:'Картинка — для людей, текст — для ИИ',c:[
+  {prompt:{l:'Промпт 5 · Брендбук одним листом (картинка, ChatGPT)',t:`Собери брендбук одним листом в горизонтальном формате, в стиле премиального журнала.
+
+На листе:
+— логотип крупно и слоган «[слоган]»;
+— палитра кружками с HEX-кодами;
+— 5 иконок направлений: [ваши услуги];
+— мокапы: визитки, блокнот, вывеска на стекле, стопка книг с ключевыми словами;
+— портрет с приложенного фото, лицо не менять;
+— короткие подписи-ценности: [3–4 ценности].
+
+Строго наши цвета и шрифты. Много воздуха, ровная сетка, никакой пестроты. Весь текст на русском без ошибок.`}},
+  {note:'Приложите своё фото и напишите «используй моё фото, не генерируй похожее лицо» — иначе ИИ нарисует похожего, но другого человека. Фото — только своё.'},
+  {prompt:{l:'Промпт 6 · Паспорт бренда → BRAND.md',t:`Собери итоговый паспорт бренда одним текстом, чтобы я могла вставлять его в любой новый чат. Оформи как файл BRAND.md:
+
+— название, подпись, слоган;
+— позиционирование и ценности;
+— тон общения и запрещённые слова;
+— цвета с HEX и ролью каждого;
+— шрифты для заголовков и текста;
+— правила для логотипа: на каком фоне, какие отступы, что нельзя делать;
+— как выглядят наши материалы: много воздуха, крупные заголовки, тонкие линии, нумерация 01 / 02 / 03.
+
+Пиши коротко, списками, без воды.`}},
+  {p:'Ответ сохраните файлом <b>BRAND.md</b> в папку «03-Брендбук». Дальше в любой новый чат — вот так:'},
+  {pk:'brand',l:'Как пользоваться паспортом в новом чате'}]},
+ {h:'Видеостиль для Reels',s:'Брендбук переезжает в видео',c:[
+  {p:'Последний шаг — правила для роликов: субтитры, размеры, безопасная зона, финальный экран. Этот паспорт прочитает ИИ-монтажёр в уроке 3.3.'},
+  {prompt:{l:'Промпт 7 · Паспорт видеостиля',t:`Ты — арт-директор и специалист по видеомонтажу.
+На основе утверждённого паспорта бренда разработай правила оформления вертикальных видео и Reels.
+Определи:
+
+1. Формат видео 1080 × 1920 (9:16).
+2. Цвета для заголовков, субтитров, плашек и выделения ключевых слов.
+3. Шрифты, размеры и начертания для мобильного просмотра.
+4. Правила размещения текста с учётом интерфейса Reels.
+5. Стиль появления заголовков, субтитров и анимации.
+6. Оформление вступления, завершения и призыва к действию.
+7. Правила использования логотипа.
+8. Какие визуальные эффекты допустимы, а какие нарушают фирменный стиль.
+
+Предложи три варианта оформления видеороликов: экспертный, динамичный и обучающий.
+Не придумывай новые цвета и шрифты без моего согласования.
+В конце создай технический паспорт видеостиля, который можно передать ИИ-монтажёру или использовать в Remotion.`}},
+  {tree:'Мой AI-монтажёр/\n├── 01-Исходники\n├── 02-Референсы\n├── <b>03-Брендбук</b>\n│   ├── Брендбук.png\n│   ├── BRAND.md\n│   └── Видеостиль.md\n├── 04-Правила\n├── 05-Готовые-видео\n└── 06-SYSTEM'}]}
+ ],
+ hw:{t:'Паспорт бренда <em>и видеостиля</em>',tasks:['Пройти интервью и собрать платформу бренда','Сохранить в «03-Брендбук» лист брендбука, BRAND.md и паспорт видеостиля','Сделать один материал по паспорту: пост, обложку или сторис'],done:'материал сделан в ваших цветах и шрифтах, а в BRAND.md есть цвета с HEX, шрифты, тон и запрещённые слова.'}},
+
+/* ================= 3.2 ================= */
+{id:'l2',no:'3.2',block:'Бренд и план',title:'Контент-план до конца года',
+ can:'определить цель аккаунта, рубрики и ритм, с ИИ составить контент-план на месяцы вперёд в Google Таблице, дать ИИ доступ к этой таблице и получить из плана список дел: что снимаете вы, что делает автопилот.',
+ need:['BRAND.md из урока 3.1','Google Таблица','Claude с подключённым Google Диском или любой чат'],
+ blocks:[
+ {h:'Из чего состоит план',s:'Цель, рубрики, ритм — и таблица',c:[
+  {p:'Сначала цель: зачем аккаунт. У меня их два: для предпринимателей и для коллег-бухгалтеров, поэтому в таблице два листа. Потом рубрики, ритм и кодовое слово для заявок. Каждый ролик ведёт к одной цели.'},
+  {p:'План живёт в Google Таблице: его видите вы, видит ИИ и видит сервис публикации.'},
+  {table:{h:['Колонка','Что в ней','Зачем'],r:[['Дата и время','день и час выхода','ИИ и автопостинг видят расписание'],['Кто делает','«Я снимаю» или «Автопилот»','из плана получается список дел'],['Тема','одна фраза с болью или выгодой','из неё пишется сценарий'],['Рубрика','например: агент, монтаж, продукт','баланс тем в неделе'],['Статус','план → готов → на согласовании → опубликовано','видно, что застряло'],['Кодовое слово','слово для комментария или директа','считаем заявки с ролика'],['Что нужно','запись экрана, фото, цифра','собрать заранее'],['Цифры','просмотры, досмотр, сохранения','урок 3.6'],['Почему так','вывод в одну строку','следующий план точнее']]}},
+  {links:['sheets']}]},
+ {h:'ИИ составляет план',s:'Паспорт бренда + цель + рубрики = план по дням',c:[
+  {prompt:{l:'Промпт 1 · Контент-план на месяцы',t:`Ты — контент-стратег. Вот паспорт моего бренда: [вставьте BRAND.md].
+
+Цель аккаунта: [например: заявки на консультации / продажи курса].
+Для кого: [аудитория].
+Рубрики: [3–5 рубрик].
+Ритм: [например: 1 Reels в день + 1 карусель].
+Период: с [дата] до [дата].
+Кодовое слово для заявок: [слово].
+
+Составь контент-план таблицей с колонками: Дата и время | Кто делает (Я снимаю / Автопилот) | Тема | Рубрика | Статус | Кодовое слово | Что нужно.
+Правила:
+— одна тема — одна мысль, первая фраза — боль или выгода клиента;
+— рубрики чередуй, в неделе не больше двух роликов одной рубрики;
+— «Я снимаю» — где нужно моё лицо или личная история, «Автопилот» — объяснения, схемы, списки;
+— налоговые даты, ставки и нормы не придумывай: где они нужны, пиши «[проверить]».`}},
+  {tabs:{'Claude':'<p>С подключённым Google Диском Claude сам создаёт таблицу или заполняет пустую (блок 3). Без коннектора — попросите таблицу в чате и вставьте её в Google Таблицу.</p>','ChatGPT':'<p>Тот же промпт. Готовую таблицу скачайте как .xlsx или .csv и откройте в Google Таблицах: Файл → Импорт.</p>','Без VPN':'<p>GigaChat или DeepSeek: допишите «выдай таблицу в формате CSV». Скопируйте ответ → Google Таблица → Вставить. Проверьте, что колонки не съехали.</p>'}},
+  {warn:'ИИ уверенно пишет сроки и ставки. Любая налоговая цифра в плане остаётся «[проверить]», пока вы не сверили её с источником.'}]},
+ {h:'Доступ к Google Диску',s:'ИИ сам раскладывает план в таблицу',c:[
+  {steps:['Создайте пустую Google Таблицу, например «Контент-план», и вставьте в первую строку названия колонок','Claude: Настройки → Коннекторы → Google Drive → подключить, войти своим аккаунтом Google [проверить путь на дату записи]','В том же чате, где составляли план, — промпт 2','Откройте таблицу: строки появились']},
+  {prompt:{l:'Промпт 2 · Разложить план в таблицу',t:`Открой Google Таблицу «[название]» на моём Google Диске.
+Разложи в неё контент-план из нашего разговора: один ролик — одна строка, колонки как в шапке.
+Ничего не удаляй. Если строка с такой датой уже есть — спроси меня.
+В конце напиши, сколько строк добавил и какие даты остались пустыми.`}},
+  {warn:'К Google Диску, где лежат клиентские документы, ИИ доступ не даём. Для контента — отдельная папка или отдельный аккаунт Google.'},
+  {note:'Отработанный план не удаляйте: перенесите его на лист «архив». Так у ИИ останется история, на которой он учится в уроке 3.6.'}]},
+ {h:'Список дел: что снимаю я, что делает ИИ',s:'Колонка «Кто делает» превращает план в задачи',c:[
+  {split:[{l:'Я снимаю',ul:['Личные истории и мнение','Где нужно лицо и живая эмоция','Ответы на вопросы подписчиков','Накануне ИИ кладёт мне текст для съёмки']},{l:'Автопилот',ul:['Схемы и пошаговые объяснения','Списки и сравнения','Сроки и напоминания (после сверки)','ИИ делает готовое видео сам — урок 3.5']}]},
+  {p:'Фильтр в таблице: «Кто делает» = «Я снимаю» — и у вас список съёмок на неделю.'},
+  {prompt:{l:'Промпт 3 · Мой список съёмок на неделю',t:`Посмотри контент-план в таблице «[название]» на неделю с [дата] по [дата].
+Выпиши только строки «Я снимаю». Для каждой подготовь текст для съёмки: хук на 2 секунды, 3–5 коротких фраз, призыв с кодовым словом. Длина — до 40 секунд речи.
+Строки «Автопилот» не трогай. Сохрани тексты в один документ «Съёмка [даты]».`}},
+  {pk:'check',l:'Проверка текста перед съёмкой'}]}
+ ],
+ hw:{t:'План <em>на месяц</em>',tasks:['Определить цель, рубрики, ритм и кодовое слово','Составить с ИИ план минимум на месяц в Google Таблице с колонкой «Кто делает»','Получить тексты для съёмки на первую неделю'],done:'в таблице заполнена колонка «Кто делает», а налоговые цифры помечены «[проверить]» или сверены.'}},
+
+/* ================= 3.3 ================= */
+{id:'l3',no:'3.3',block:'Видео и голос',title:'Монтаж с ИИ: ваше видео — готовый Reels',
+ can:'подготовить папку проекта, поставить инструменты через агента, написать правила монтажа по своему брендбуку и смонтировать первый ролик: анализ → план → черновик → проверка. Каждую правку вы превращаете в правило.',
+ need:['Платный Claude (с VPN) или платный ChatGPT','Claude Code или Codex','Исходник 30–60 секунд, снятый вертикально','10–15 ГБ свободного места','Папка «03-Брендбук» из урока 3.1'],
+ blocks:[
+ {h:'Как устроен AI-монтажёр',s:'ИИ монтирует кодом у вас на компьютере',c:[
+  {flow:['Исходник','Расшифровка','План','Монтаж','Проверка','Готовый Reels']},
+  {p:'Агент слышит речь, режет паузы, ставит субтитры и графику по вашему брендбуку. Работает он на вашем компьютере: видео никуда не уходит.'},
+  {cards:[
+   {h:'Claude Code',tag:'vpn',tg:'VPN + Claude Pro',p:'Приложение Claude → вкладка Code → среда Local → папка проекта. Правила — в файле CLAUDE.md.',go:'claude'},
+   {h:'Codex',tag:'vpn',tg:'Платный ChatGPT',p:'Приложение ChatGPT → Codex или отдельное приложение Codex → открыть папку. Правила — в AGENTS.md.',go:'codex'},
+   {h:'Без VPN',tag:'ok',tg:'Частично',k:'b',p:'Полного автомонтажа нет. GigaChat пишет сценарий и текст субтитров, монтируете вы в мобильном редакторе [проверить редакторы на дату записи].',go:'giga'}]}]},
+ {h:'Папка проекта и инструменты',s:'Вы наполняете три папки, остальное ведёт агент',c:[
+  {tree:'Мой AI-монтажёр/\n├── <b>01-Исходники</b>     ← ваши видео\n├── <b>02-Референсы</b>     ← ролики, которые нравятся\n├── <b>03-Брендбук</b>      ← из урока 3.1\n├── 04-Правила\n├── 05-Готовые-видео\n├── 06-SYSTEM        ← техника, её ведёт агент\n└── CLAUDE.md        ← правила монтажёра'},
+  {table:{h:['Инструмент','Зачем','Сайт'],r:[['Node.js 20+','на нём работает Remotion','@node'],['Remotion','монтаж кодом: слои, анимации, субтитры, рендер MP4','@remotion'],['Python 3.10–3.12','скрипты анализа речи и кадра','@python'],['FFmpeg','нарезка, звук, громкость, перевод HDR в обычный цвет','@ffmpeg'],['faster-whisper','распознаёт русскую речь с таймкодом каждого слова','@whisper'],['MediaPipe + OpenCV','где лицо и руки в кадре: куда ставить текст','ставит агент'],['Google Chrome','Remotion рендерит кадры через браузер','@chrome']]}},
+  {p:'Сами ничего не скачивайте: ставит агент. Ваша работа — прочитать, что он ставит, и разрешить.'},
+  {prompt:{l:'Промпт 1 · Установка',t:`Мы в папке Reels-remotion. Подготовь окружение для монтажа Reels.
+
+1. Проверь, что уже установлено: Node.js, Python, FFmpeg, Google Chrome. Покажи список.
+2. Создай папку 06-SYSTEM для всей технической части.
+3. В 06-SYSTEM создай проект Remotion (композиция 1080×1920, 30 fps) и виртуальное окружение Python.
+4. Установи в окружение: faster-whisper, mediapipe, opencv-python, numpy. Скачай модель Whisper для русского языка.
+5. Если чего-то нет в системе, сначала объясни, что и откуда ставишь, и жди моего «да».
+
+Папки 01–05 не трогай. В конце сделай проверку: распознай первые 10 секунд любого видео из 01-Исходники и покажи слова с таймкодами.`}},
+  {warn:'Режим разрешений — вручную. Кнопку «разрешать всегда» не нажимаем. В папку проекта не кладём видео с клиентами и их документами в кадре.'}]},
+ {h:'Правила монтажа: CLAUDE.md',s:'Мозг монтажёра — один текстовый файл',c:[
+  {p:'Агент читает CLAUDE.md в начале каждой сессии. Там ваш стиль из брендбука, порядок работы, запреты и список ошибок. Скилл монтажа отвечает на вопрос «как делать», CLAUDE.md — «как должно выглядеть».'},
+  {prompt:{l:'Промпт 2 · Правила CLAUDE.md',t:`Создай в корне папки файл CLAUDE.md — постоянные правила моего AI-монтажёра.
+
+Возьми мой стиль из 03-Брендбук (паспорт бренда и паспорт видеостиля), примеры приёмов — из 02-Референсы. Цвета и шрифты не придумывай: если чего-то нет, спроси.
+
+Разделы: папка проекта (таблица 01–06), роль, фирменный стиль, анализ перед монтажом, точная синхронизация с речью и жестами, субтитры и типографика, инфографика, звук, технические требования, контроль качества, порядок согласования, «Ошибки, которые нельзя повторять», «Библиотека удачных приёмов», «Эталон стиля».
+
+Пиши коротко и по делу. После каждой моей правки предлагай, какое правило добавить в этот файл.`}},
+  {prompt:{l:'Промпт 3 · Скилл монтажа',t:`Создай скилл монтажа в .claude/skills/reels/SKILL.md.
+
+В нём: команды и порядок шагов (подготовка исходника, расшифровка, замер лица и рук, план, рендер черновика, проверка, финал), где лежат скрипты в 06-SYSTEM, какие файлы создаются для каждого ролика (TIMELINE_ANALYSIS.md, SYNC_REPORT.md).
+
+Стиль в скилл не дублируй — он в CLAUDE.md. Скилл отвечает на вопрос «как делать», CLAUDE.md — «как должно выглядеть».`}},
+  {note:'Codex читает AGENTS.md. Попросите агента сделать копию CLAUDE.md под этим именем.'}]},
+ {h:'Как снимать исходник',s:'Хороший монтаж начинается со съёмки',c:[
+  {table:{h:['Так снимаем','Это мешает'],r:[['вертикально 9:16, 30 кадров в секунду','горизонтальное видео: при обрезке теряются руки'],['лицо в верхней трети, над головой стена','голова у верхнего края — нет места для текста'],['петличка или телефон близко','музыка на фоне — мешает распознаванию'],['жесты в кадре, секунда тишины в начале и конце','HDR на iPhone — цвета «выгорают»'],['записи экрана отдельными файлами','обработка исходника в другом приложении до монтажа']]}}]},
+ {h:'Первый ролик и проверка',s:'Анализ → план → ваше «да» → рендер',c:[
+  {steps:['Положите исходник в «01-Исходники»','Промпт 4: агент делает только анализ и план (TIMELINE_ANALYSIS.md)','Прочитайте план и поправьте словами: «на 0:12 текст закрывает лоб»','После вашего «да» — черновик и полный рендер','Проверка готового MP4 на телефоне, промпт 5','Правки — промпт 6: каждая становится правилом в CLAUDE.md']},
+  {prompt:{l:'Промпт 4 · Новый ролик',t:`Новый ролик: 01-Исходники/[имя файла].
+Аудитория и тема: [для кого и о чём, или определи сам по речи].
+Формат: [Reels с графикой / лёгкие сторис].
+
+Работай по CLAUDE.md. Сначала только анализ и план (TIMELINE_ANALYSIS.md), рендер не запускай. Покажи хук, структуру и места для графики, жди моего согласования.`}},
+  {table:{h:['Параметр','Значение'],r:[['Кадр','1080 × 1920, 30 fps'],['Видео','H.264, yuv420p, SDR bt709'],['Громкость голоса','−16 LUFS, пик не выше −1,5 dB'],['Субтитры','50–68 px, 1–2 строки по 2–5 слов'],['Безопасная зона','x 60–960, y 250–1480'],['Синхрон','текст на слове, допуск ± 2 кадра']]}},
+  {prompt:{l:'Промпт 5 · Проверка ролика',t:`Проверь готовый ролик 05-Готовые-видео/[файл], а не проект:
+— повторно распознай речь и сравни с субтитрами;
+— выпиши расхождения появления текста со словами больше 2 кадров;
+— проверь, не пересекает ли графика лицо (кадры каждые 0,5 с);
+— измерь громкость и пик звука;
+— сделай контактный лист кадров и посмотри его.
+Результат запиши в SYNC_REPORT.md. Не пиши «синхронизация проверена», если не сравнивал видео и звук на самом деле.`}},
+  {prompt:{l:'Промпт 6 · После правки',t:`Ролик принимаю / вот правки: [что не так].
+
+Исправь, а потом обнови правила:
+— ошибку запиши в «Ошибки, которые нельзя повторять» с объяснением, как избежать;
+— удачный приём — в «Библиотеку удачных приёмов»;
+— если ролик принят, добавь его в «Эталон стиля» и сохрани в 05-Готовые-видео с понятным именем.
+Проверь, что новое правило не противоречит старым.`}},
+  {warn:'Полный рендер идёт 5–30 минут. Ноутбук не закрываем: Mac уснёт, и рендер остановится.'}]}
+ ],
+ hw:{t:'Первый ролик <em>с ИИ</em>',tasks:['Собрать папку проекта 01–06 и поставить инструменты через агента','Сделать CLAUDE.md (или AGENTS.md) по своему брендбуку','Смонтировать один ролик и записать в правила три пункта из своих правок'],done:'ролик открывается на телефоне, субтитры стоят на словах, а в CLAUDE.md появились три правила из ваших правок.'}},
+
+/* ================= 3.4 ================= */
+{id:'l4',no:'3.4',block:'Видео и голос',title:'Клон вашего голоса',
+ can:'записать чистый образец голоса, зарегистрироваться в ElevenLabs, создать клон, найти Voice ID, создать ключ API с ограничениями, положить оба кода в файл .env и проверить озвучку через агента. Или выбрать путь без клона.',
+ need:['VPN и зарубежная карта — для ElevenLabs','Образец голоса 1–2 минуты','Папка проекта из урока 3.3','Claude Code или Codex'],
+ blocks:[
+ {h:'Что такое клон голоса',s:'Один образец — и любой текст вашим голосом',c:[
+  {flow:['Образец','Клон','Voice ID + ключ API','.env','Агент озвучивает','mp3 + тайминг слов','Субтитры']},
+  {split:[{l:'Клон уместен',ul:['Схемы и пошаговые объяснения','Списки, сроки, напоминания','Ролики автопилота — урок 3.5']},{l:'Клон не уместен',no:1,ul:['Личные истории','Всё, где вы лично что-то обещаете клиенту','Чужой голос — только с письменного согласия человека']}]},
+  {warn:'Голос — тоже персональные данные. Образец, Voice ID и ключ храним у себя: в публичные папки, чаты и на GitHub не выкладываем.'}]},
+ {h:'Шаг 1. Записываем образец',s:'Клон повторит всё: голос, шум, эхо',c:[
+  {table:{h:['Делаем','Не делаем'],r:[['1–2 минуты, не больше 3','10 секунд «на пробу»'],['тихая комната, мягкая мебель вокруг','кухня с эхом, улица, вентилятор'],['один голос, телефон или петличка близко ко рту','двое в кадре, перескоки расстояния'],['живая речь, как в роликах','монотонное чтение с листа'],['MP3 от 128–192 кбит/с, без обработки','музыка, шумодав, ускорение, склейки']]}},
+  {p:'Скажите в образце свои рабочие слова: НДС, УСН, 1С, ФНС. Тогда клон произносит их правильно. Файл положите в «01-Исходники/голос».'},
+  {note:'Требования — из инструкции ElevenLabs по быстрому клону. Они меняются: перед записью загляните в инструкцию [проверить на дату записи].'},
+  {links:['elivc']}]},
+ {h:'Шаг 2. Регистрация и тариф',s:'Клон есть только на платных тарифах',c:[
+  {steps:['Откройте <b>elevenlabs.io</b> → Sign up (справа вверху)','Войдите через Google или по почте, подтвердите почту','Откройте страницу тарифов, выберите <b>Starter</b>','Оплата: аватар справа вверху → Subscription [проверить название пункта на дату записи]']},
+  {table:{h:['Тариф','Цена в месяц','Кредиты','Клон','Коммерческое использование'],r:[['Free','$0','10 000','нет','нет'],['Starter','$6 (при оплате за год — $5)','30 000','быстрый (Instant)','да'],['Creator','$22','121 000','+ профессиональный','да']]}},
+  {note:'Цены — с elevenlabs.io/pricing на 02.12.2026 [проверить на дату записи]. Кредит — примерно один символ текста. Ориентир: 30 000 кредитов — около получаса озвучки. Ролики для своего бизнеса — это коммерческое использование, бесплатный тариф для них не подходит.'},
+  {warn:'Честно про риск. В условиях использования ElevenLabs (раздел про экспортный контроль) Россия названа среди стран, откуда пользоваться сервисом нельзя. Работа через VPN — риск: аккаунт могут заблокировать вместе с оплаченными кредитами. Решаете вы. Не хотите рисковать — блок 6, путь без клона.'},
+  {links:['elsign','elprice','elterms']}]},
+ {h:'Шаг 3. Создаём клон и находим Voice ID',s:'Voice ID — адрес вашего голоса для агента',c:[
+  {steps:['В приложении ElevenLabs слева раздел <b>Voices</b> → «+» → <b>Instant Voice Clone</b>','Загрузите образец, дайте имя, например «Мой голос»','Поставьте галочку: голос ваш и у вас есть право его клонировать → <b>Save voice</b>','Проверьте клон на тестовом тексте ниже: Use voice → вставить текст → Generate → послушать ударения и цифры','<b>My Voices</b> → «⋯» у своего голоса → <b>Copy voice ID</b> → вставьте в заметку']},
+  {prompt:{l:'Тестовый текст для клона',t:`Добрый день! Сегодня разберём, как перейти с УСН на АУСН и что будет с НДС.
+Срок — до 31 декабря. Сумма — 1 250 000 рублей.
+Проверьте выписку в 1С и отправьте уведомление в ФНС.`}},
+  {note:'Названия кнопок — из документации ElevenLabs на 02.12.2026. Интерфейс меняется: если кнопка называется иначе, ищите раздел Voices и слово Clone.'},
+  {links:['elvoices']}]},
+ {h:'Шаг 4. Ключ API и файл .env',s:'Второй код — пароль, по которому агент озвучивает текст',c:[
+  {p:'Ключ API начинается с <code>sk_</code>. По нему агент обращается к ElevenLabs от вашего имени и тратит ваши кредиты. Поэтому ключ ограничиваем и храним только в одном месте — в файле <code>.env</code> в папке проекта.'},
+  {steps:['Откройте страницу ключей: <b>elevenlabs.io/app/settings/api-keys</b> → <b>Create API key</b>','Имя ключа — по месту, где он будет жить, например <b>reels-pc</b>','Права: оставьте <b>Text to Speech</b> и <b>Voices</b>, остальное выключите','Поставьте лимит кредитов. Утечёт ключ — потеряете не больше лимита','Create → Copy. Ключ показывают один раз: сразу переходите к следующему шагу','Claude Code или Codex в папке проекта: промпт 1 — агент создаёт .env и .gitignore','Откройте .env в TextEdit (Mac) или Блокноте (Windows), вставьте ключ и Voice ID после знака «=», сохраните','Промпт 2 — агент озвучивает тест и сохраняет mp3 и тайминг слов']},
+  {table:{h:['Что','Где взять','Куда положить'],r:[['Ключ API (sk_…)','@elkeys','.env → ELEVENLABS_API_KEY='],['Voice ID','My Voices → ⋯ → Copy voice ID','.env → ELEVENLABS_VOICE_ID='],['Модель','по умолчанию eleven_multilingual_v2','агент указывает сам'],['Озвучка с таймингом','text-to-speech/{voice_id}/with-timestamps','агент вызывает сам']]}},
+  {tree:'Мой AI-монтажёр/\n├── <b>.env</b>          ← ключ и Voice ID, только здесь\n├── <b>.gitignore</b>    ← в нём строка .env\n├── 01-Исходники/голос\n└── 06-SYSTEM/voice-test   ← mp3 и timing.json'},
+  {prompt:{l:'Промпт 1 · Подготовить .env',t:`В корне папки проекта создай файл .env с двумя пустыми строками:
+ELEVENLABS_API_KEY=
+ELEVENLABS_VOICE_ID=
+Проверь, что в .gitignore есть строка .env (если файла нет — создай).
+Открой .env в текстовом редакторе, чтобы я сама вставила ключ и Voice ID. Ключ в чат не проси и не выводи.`}},
+  {prompt:{l:'Промпт 2 · Проверить голос через API',t:`Возьми ключ и Voice ID из .env (значения не выводи в чат).
+Озвучь тестовый текст через ElevenLabs с таймингом (эндпоинт text-to-speech/{voice_id}/with-timestamps, модель eleven_multilingual_v2).
+Сохрани в 06-SYSTEM/voice-test: voice-test.mp3 и timing.json с таймингом слов.
+Если ошибка — объясни по-русски: неверный ключ, нет прав, кончились кредиты или голос не найден. Ничего не меняй без моего «да».`}},
+  {prompt:{l:'Вариант · Скрипт, который спрашивает ключ скрыто',t:`Сделай скрипт setup-voice (для Mac — .command, для Windows — .bat), который:
+— спрашивает ключ ElevenLabs так, что символы не видны на экране;
+— проверяет, что ключ начинается с sk_;
+— записывает его в .env в строку ELEVENLABS_API_KEY=, не трогая остальные строки;
+— делает пробную озвучку одной фразы и сообщает, принят ли ключ.
+Сам ключ у меня не спрашивай.`}},
+  {note:'Так я настроила свой автопилот: маленький скрипт спрашивает ключ скрыто и записывает его только в .env. Агенту ключ в чате не нужен — он читает его из файла.'},
+  {warn:'Ключ попал в чат, на скриншот или в Git — сразу удалите его на странице API Keys и создайте новый. Старый перестанет работать, новый вставьте в .env. Это минута работы.'},
+  {links:['elkeys','elauth','elts']}]},
+ {h:'Шаг 5. Ударения, цифры, тайминг',s:'Клон читает буквы, а не смысл',c:[
+  {prompt:{l:'Промпт · Подготовить текст к озвучке',t:`Подготовь этот текст к озвучке клоном голоса:
+— цифры, даты и суммы запиши словами так, как их нужно прочитать;
+— аббревиатуры оставь, но отметь, как их произносить (НДС — «эн-дэ-эс»);
+— длинные предложения разбей на короткие, до 12 слов;
+— смысл и факты не меняй.
+Текст: [вставьте сценарий]`}},
+  {p:'Файл <code>timing.json</code> — каждое слово и момент, когда оно звучит. По нему монтажёр из урока 3.3 ставит субтитры и графику ровно на слове.'}]},
+ {h:'Без клона и все ссылки урока',s:'Клон — не обязательный шаг',c:[
+  {p:'Не хотите VPN и зарубежную оплату — записывайте голос на диктофон. ИИ-монтажёр соберёт ролик под вашу запись так же, по правилам из CLAUDE.md.'},
+  {table:{h:['Что','Ссылка'],r:[['Регистрация','@elsign'],['Тарифы','@elprice'],['Голоса: создать клон','@elvoices'],['Ключи API','@elkeys'],['Инструкция по клону','@elivc'],['Ключи и права','@elauth'],['Озвучка с таймингом','@elts'],['Условия сервиса','@elterms']]}}]}
+ ],
+ hw:{t:'Свой голос: <em>клон или запись</em>',tasks:['Записать образец по правилам из блока 2','Клон: создать голос, ключ с ограничениями, положить ключ и Voice ID в .env, проверить промптом 2','Или без клона: записать голос к одному сценарию на диктофон'],done:'агент озвучил тест с таймингом, цифры и термины звучат правильно, а ключ лежит только в .env.'}},
+
+/* ================= 3.5 ================= */
+{id:'l5',no:'3.5',block:'Видео и голос',title:'Автомонтаж без вас',
+ can:'собрать схему автопилота: тема из плана → сценарий по шаблону сцен → озвучка клоном → ролик по брендбуку → обложка и подпись → на согласование. Поставить ежедневную задачу и сделать из одного ролика пост, карусель и сторис.',
+ need:['Контент-план из урока 3.2','Правила монтажа из урока 3.3','Клон голоса из 3.4 или своя запись','Приложение Claude на компьютере'],
+ blocks:[
+ {h:'Схема автопилота',s:'ИИ готовит — вы одобряете',c:[
+  {flow:['Таблица плана','Сценарий','Голос','Ролик','Обложка и подпись','На согласование']},
+  {table:{h:['Шаг','Кто делает','Где результат'],r:[['Тема','план из 3.2','Google Таблица'],['Сценарий','ИИ по шаблону сцен','файл сценария'],['Озвучка','клон голоса из 3.4','mp3 + тайминг слов'],['Ролик','ИИ-монтажёр из 3.3','MP4 1080×1920'],['Обложка и подпись','ИИ','PNG + текст'],['Публикация','вы нажимаете «Одобрить»','сервис автопостинга, урок 3.6']]}},
+  {quote:'Автопилот готовит, вы одобряете. Без вашего «да» ничего не выходит.'}]},
+ {h:'Сценарий по шаблону сцен',s:'Не «текст», а сцены с точной озвучкой',c:[
+  {table:{h:['Сцена','Что видно','Правило'],r:[['Хук','крупная фраза — она же обложка','боль или вопрос, до 18 знаков в строке'],['Шаги / список','3–5 пунктов появляются на словах','один пункт — одна мысль'],['До и после','«было» зачёркивается, «стало» печатается','реальная разница'],['Цифра','огромное число и подпись','цифра настоящая или с пометкой «пример»'],['Призыв','кодовое слово и подписка','одно действие']]}},
+  {prompt:{l:'Промпт 1 · Сценарий по строке плана',t:`Возьми из таблицы «[название]» строку на [дата] с пометкой «Автопилот».
+Напиши сценарий Reels на 30–50 секунд по сценам:
+1) хук — 2 секунды, конкретная боль, строка до 18 знаков;
+2) 3–5 сцен «шаги» или «список», в каждой: текст для экрана (до 6 слов), точный текст озвучки, слово-сигнал для появления графики;
+3) призыв с кодовым словом «[слово]».
+Плюс подпись для публикации с 3–5 хештегами.
+Стиль — по BRAND.md. Налоговые цифры и сроки не придумывай: пометь «[проверить]».
+Пометку «учебный пример» ставь, если цифры условные.`}},
+  {warn:'ИИ любит громкие обещания в хуках. Никаких «заработаете» и «гарантированно». Хук — боль клиента, а не обещание результата.'}]},
+ {h:'Сборка: голос и анимация',s:'Сценарий → озвучка → ролик по брендбуку',c:[
+  {cards:[{h:'Схема',p:'Спокойный фон, узлы загораются по словам. Для тем «как устроен процесс».'},{h:'Кинетический текст',k:'t',p:'Крупные слова и цифры, смена фона. Для одной сильной мысли.'},{h:'Объяснялка',k:'b',p:'Мультяшный персонаж на 2–3 ключевых сценах. Для объяснений и сравнений.'}]},
+  {prompt:{l:'Промпт 2 · Собрать ролик по сценарию',t:`Собери ролик по сценарию [файл сценария]:
+1. Озвучь текст сцен моим голосом (ключ в .env, в чат его не выводи), сохрани тайминг слов.
+2. Собери анимированный Reels 1080×1920 по CLAUDE.md и паспорту видеостиля: графика появляется на словах-сигналах, субтитры по словам.
+3. Первый кадр — обложка: хук читается целиком.
+4. Сохрани в [папка готовых]: video.mp4, cover.png, caption.txt.
+5. Проверь ролик по чек-листу из CLAUDE.md и напиши, что проверил.
+Если голос не озвучился — не подставляй системный голос молча, а скажи мне.`}},
+  {note:'Пока у меня не было клона, ролики собирались черновым голосом с пометкой «ЧЕРНОВОЙ ГОЛОС · НЕ ПУБЛИКОВАТЬ» и на публикацию не уходили. Возьмите это правило себе.'}]},
+ {h:'Расписание: задача каждый день',s:'Автопилот работает сам по утрам',c:[
+  {steps:['Приложение Claude → запланированные задачи → новая задача [проверить путь на дату записи]','Время — например, раннее утро','Текст задачи — промпт 3 со своими названиями','Первую неделю смотрите отчёт задачи каждый день']},
+  {prompt:{l:'Промпт 3 · Ежедневная задача автопилота',t:`Каждый день в [время]:
+1. Открой таблицу «[название]», возьми строки на завтра с пометкой «Автопилот» и статусом «план».
+2. Для каждой: сценарий по шаблону сцен → озвучка → ролик → обложка и подпись.
+3. Сложи результат в [папка готовых] и поставь в таблице статус «готов».
+4. Строки «Я снимаю» на послезавтра: положи тексты для съёмки в ту же папку.
+5. Ничего не публикуй сам. В конце — короткий отчёт: что готово, что не получилось и почему.`}},
+  {note:'Задача выполняется, пока компьютер включён и приложение открыто. Пропущенная запустится при следующем открытии [проверить на дату записи].'}]},
+ {h:'Один ролик → пост, карусель, сторис',s:'Неделя контента из одного исходника',c:[
+  {prompt:{l:'Промпт 4 · Переупаковка',t:`Вот расшифровка моего ролика: [текст].
+Сделай из него:
+1. Пост для Telegram: 600–900 знаков, первая строка — хук, в конце вопрос к читателю.
+2. Карусель на 7 слайдов: 1 — хук, 2–6 — по одной мысли, 7 — призыв с кодовым словом «[слово]». Для каждого слайда — заголовок до 6 слов и текст до 25 слов.
+3. 3 сторис: опрос, факт, ссылка на ролик.
+Стиль — по BRAND.md, тон — как в ролике. Новых фактов не добавляй.`}},
+  {p:'ИИ переупаковывает смысл под формат, а не копирует текст. Карусель и сторис он соберёт по брендбуку как HTML или картинки.'},
+  {pk:'check',l:'Проверка перед публикацией'}]}
+ ],
+ hw:{t:'Ролик <em>без съёмки</em>',tasks:['Написать сценарий по шаблону сцен для одной строки «Автопилот»','Собрать по нему ролик, обложку и подпись','Из одного своего ролика сделать пост и карусель'],done:'хук укладывается в 2 секунды, в тексте нет обещаний результата, а налоговые цифры сверены или помечены.'}},
+
+/* ================= 3.6 ================= */
+{id:'l6',no:'3.6',block:'Публикация и аналитика',title:'Автопостинг, соцсети и аналитика',
+ can:'выбрать сервис автопостинга под свои соцсети, включая ВКонтакте и Telegram, подключить их, ставить публикации по расписанию с согласованием, выгружать статистику, разбирать её с ИИ и переносить выводы в следующий план.',
+ need:['Готовые ролики из уроков 3.3 и 3.5','Профессиональный аккаунт Instagram, если он нужен','Google Таблица плана','Выгрузка статистики CSV'],
+ blocks:[
+ {h:'Как работает автопостинг',s:'Сервис публикует, ИИ готовит',c:[
+  {flow:['Папка готовых','Google Диск','Сервис','«Одобрить»','Соцсети','Статистика','Новый план']},
+  {table:{h:['Что настраиваем','Зачем'],r:[['подключение соцсетей','куда публикуем'],['подключение Google Диска','откуда берём видео'],['согласование','ничего не выходит без вас'],['время публикации','когда ваша аудитория онлайн'],['выгрузка статистики','разбор в конце недели']]}},
+  {p:'ИИ готовит пакет: видео, обложку, подпись. Публикует сервис, а не ИИ напрямую. Так проще контролировать, что выходит.'}]},
+ {h:'Metricool: соцсети и согласование',s:'Мой сервис для Instagram и YouTube',c:[
+  {steps:['Зарегистрируйтесь на metricool.com и создайте бренд','Настройки бренда → подключения: Instagram (только профессиональный аккаунт), YouTube, Google Drive','Запланируйте один ролик: видео из Google Диска, подпись, время','Включите согласование: ролик приходит вам, вы нажимаете «Одобрить» в письме или в приложении']},
+  {warn:'ВКонтакте Metricool не подключает: в списке его соцсетей есть Facebook, Instagram, Threads, X, Bluesky, LinkedIn, Pinterest, TikTok, Google Business Profile, YouTube и Twitch [проверить на дату записи]. Для ВК — сервисы из следующего блока.'},
+  {note:'Тарифы Metricool и оплата из России — [проверить на дату записи]. Instagram принадлежит компании Meta, признанной в России экстремистской организацией.'},
+  {links:['metricool']}]},
+ {h:'ВКонтакте и Telegram: аналоги',s:'Выбираем по трём вопросам',c:[
+  {ul:['<b>Есть ли мои соцсети</b> — ВКонтакте, Telegram, Instagram, YouTube','<b>Публикует ли видео-клипы</b>, а не только посты с картинкой','<b>Можно ли платить российской картой</b>']},
+  {table:{h:['Сервис','ВКонтакте','Telegram','Instagram','Оплата РФ-картой','Сайт'],r:[['Metricool','нет','[проверить]','да','[проверить]','@metricool'],['SMMplanner','да','да','[проверить]','да','@smmplanner'],['Postmypost','да','да','[проверить]','да','@postmypost'],['LiveDune','[проверить]','[проверить]','да','да','@livedune'],['SmmBox','да','да','[проверить]','да','@smmbox']]}},
+  {note:'Данные — из обзоров 2026 года, не с сайтов сервисов. Перед выбором откройте сайт, проверьте свои соцсети и видео-клипы, возьмите пробный период и опубликуйте один тестовый ролик. Цены не пишем, пока не проверили.'},
+  {tabs:{'С VPN':'<p>Metricool — для Instagram и YouTube, плюс российский сервис для ВКонтакте и Telegram. Два сервиса, одна папка готовых роликов.</p>','Без VPN':'<p>Российские сервисы работают без VPN и принимают российские карты [проверить на дату записи]. ВКонтакте и Telegram подключаются там.</p>'}}]},
+ {h:'Аналитика: что зашло',s:'Смотрим не только просмотры',c:[
+  {table:{h:['Метрика','Что значит','На что влияет'],r:[['Досмотр > 3 с','сколько не пролистали сразу','сила хука и обложки'],['Средний просмотр','сколько секунд смотрят','темп и длина'],['Сохранения','ролик полезен «на потом»','темы для повторов'],['Комментарии','тема цепляет','кодовое слово, заявки'],['Медиана','обычный ролик аккаунта','с чем сравнивать хит']]}},
+  {p:'Мои цифры за 01.10–30.11.2026 (выгрузка Metricool): Instagram — 36 публикаций, 4 052 просмотра, медиана 119; YouTube — 19 публикаций, 5 662 просмотра, медиана 130. Лучший ролик «Обычное утро с моим ИИ-сотрудником» — 477 просмотров, досмотр первых 3 секунд 51,4%, в 4 раза выше медианы.'},
+  {steps:['Сервис → экспорт статистики за неделю или месяц в CSV','Положите файл в отдельную папку. Данных подписчиков в выгрузке быть не должно','Промпт 1 — ИИ строит дашборд, топ роликов и разбор в Google Таблице']},
+  {prompt:{l:'Промпт 1 · Разбор статистики',t:`Вот выгрузка статистики за [период]: [файл CSV].
+Сделай в Google Таблице «[название]» три листа:
+1. Дашборд: по площадкам — публикации, просмотры, медиана просмотров, сохранения, комментарии.
+2. Топ-10 роликов по просмотрам и отдельно по досмотру первых 3 секунд, с отношением к медиане.
+3. Разбор: для топ-5 и для 5 самых слабых — что в первых секундах, формат, гипотеза «почему так», что делаем дальше.
+Пиши выводы простыми словами. Если данных не хватает для вывода — так и напиши, не додумывай.`}},
+  {note:'Просмотры копятся по-разному, поэтому сравнивайте ролик с медианой своего аккаунта, а не с чужими вирусными роликами.'}]},
+ {h:'Цикл: аналитика → новый план',s:'Контент-завод замыкается',c:[
+  {flow:['План','Съёмка и автопилот','Публикация','Разбор','Новый план']},
+  {ul:['Хит — ещё 2–3 ролика на эту тему в другом формате','Слабый досмотр — переписываем первые 2 секунды, а не тему','Вывод в одну строку — в колонку «Почему так»']},
+  {prompt:{l:'Промпт 2 · Выводы в план',t:`По разбору статистики обнови контент-план на неделю с [дата]:
+— для 2 лучших тем добавь по 2 ролика в другом формате;
+— темы, где досмотр 3 секунд ниже медианы, оставь, но перепиши хук;
+— в колонку «Почему так» прошлых роликов впиши вывод в одну строку.
+Покажи изменения списком до того, как вносить их в таблицу.`}},
+  {quote:'Я даю знания и инструменты. Результат зависит от вашей практики: начните с одного ролика в неделю.'}]}
+ ],
+ hw:{t:'Неделя <em>с автопостингом</em>',tasks:['Выбрать сервис и подключить свои соцсети, ВКонтакте — если он вам нужен','Поставить 7 публикаций с согласованием','В конце недели выгрузить статистику и сделать разбор с ИИ'],done:'выводы записаны в колонку «Почему так», а план на следующую неделю поправлен по ним.'},
+ ready:['BRAND.md и паспорт видеостиля лежат в «03-Брендбук»','Контент-план в Google Таблице с колонкой «Кто делает»','Папка проекта и правила монтажа, хотя бы один готовый ролик','Свой голос: клон или запись — проверено на слух','Сервис автопостинга выбран, ВКонтакте подключён, если он нужен','Первый разбор статистики сделан']}
+];
+
+/* ---------- helpers ---------- */
+const $ = s => document.querySelector(s);
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const store = {get(k,d){try{const v=localStorage.getItem(k);return v===null?d:JSON.parse(v);}catch(e){return d;}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v));}catch(e){}}};
+const link = k => `<a class="go" href="${L[k].u}" target="_blank" rel="noopener">${esc(L[k].t)}</a>`;
+const cell = v => typeof v==='string' && v[0]==='@' ? link(v.slice(1)) : v;
+let view = '';
+
+function piece(x){
+  if(x.p) return `<p>${x.p}</p>`;
+  if(x.ul) return `<ul>${x.ul.map(i=>`<li>${i}</li>`).join('')}</ul>`;
+  if(x.steps) return `<ol class="steps">${x.steps.map(i=>`<li><span>${i}</span></li>`).join('')}</ol>`;
+  if(x.quote) return `<p class="quote">«${esc(x.quote)}»</p>`;
+  if(x.note) return `<div class="note"><div class="nl">Подсказка</div><p>${x.note}</p></div>`;
+  if(x.warn) return `<div class="note t"><div class="nl">Важно</div><p>${x.warn}</p></div>`;
+  if(x.tree) return `<div class="tree">${x.tree}</div>`;
+  if(x.flow) return `<div class="flowline">${x.flow.map((f,i)=>`${i?'<i>→</i>':''}<span class="${i===x.flow.length-1?'acc':''}">${esc(f)}</span>`).join('')}</div>`;
+  if(x.links) return `<div class="links">${x.links.map(link).join('')}</div>`;
+  if(x.cards) return `<div class="cards">${x.cards.map(c=>`<div class="card ${c.k||''}">${c.tag?`<span class="tag ${c.tag}">${esc(c.tg)}</span>`:''}<h4>${esc(c.h)}</h4><p>${c.p}</p>${c.go?link(c.go):''}</div>`).join('')}</div>`;
+  if(x.split) return `<div class="split">${x.split.map(s=>`<div><div class="sl ${s.no?'no':''}">${esc(s.l)}</div><ul>${s.ul.map(i=>`<li>${i}</li>`).join('')}</ul></div>`).join('')}</div>`;
+  if(x.table) return `<div class="tw"><table><thead><tr>${x.table.h.map(h=>`<th>${esc(h)}</th>`).join('')}</tr></thead><tbody>${x.table.r.map(r=>`<tr>${r.map(c=>`<td>${cell(c)}</td>`).join('')}</tr>`).join('')}</tbody></table></div>`;
+  if(x.tabs){ const ks=Object.keys(x.tabs); return `<div class="tabs" data-tabs><div class="tl" role="tablist">${ks.map((k,i)=>`<button role="tab" aria-selected="${i===0}" data-k="${i}">${esc(k)}</button>`).join('')}</div>${ks.map((k,i)=>`<div class="tp" data-p="${i}" ${i?'hidden':''}>${x.tabs[k]}</div>`).join('')}</div>`; }
+  if(x.prompt) return promptBox(x.prompt.l, x.prompt.t, '');
+  if(x.pk) return promptBox(x.l || ('Библиотека · запрос '+x.pk), P[x.pk], 't');
+  if(x.reveal) return `<div class="reveal"><button type="button" data-reveal>${esc(x.reveal.q)}</button><p class="ans" hidden>${x.reveal.a}</p></div>`;
+  return '';
+}
+const promptBox = (l,t,cls) => `<div class="prompt"><div class="ph"><span class="${cls}">${esc(l)}</span><button type="button" data-copy>Копировать</button></div><pre>${esc(t)}</pre></div>`;
+function checklist(items,key){
+  const s=store.get(key,{});
+  return `<ul class="check">${items.map((t,i)=>`<li><label><input type="checkbox" id="${key}-${i}" data-k="${key}" data-i="${i}" ${s[i]?'checked':''}><span>${esc(t)}</span></label></li>`).join('')}</ul>`;
+}
+
+function renderToc(){
+  const done=store.get('m3-done',{});
+  let h='', b='';
+  LESSONS.forEach(l=>{
+    if(l.block!==b){ b=l.block; h+=`<div class="sep">${esc(b)}</div>`; }
+    h+=`<button data-v="${l.id}" aria-current="${l.id===view}"><span class="no">${l.no}</span><span class="nm">${esc(l.title)}</span><span class="ok ${done[l.id]?'on':''}" aria-label="${done[l.id]?'пройден':'не пройден'}"></span></button>`;
+  });
+  $('#toc').innerHTML=h;
+  $('#toc').querySelectorAll('button').forEach(x=>x.onclick=()=>{ location.hash=x.dataset.v; });
+  const n=Object.values(done).filter(Boolean).length;
+  $('#mCount').textContent=`${n} из ${LESSONS.length}`;
+  $('#mBar').style.width=(n/LESSONS.length*100)+'%';
+}
+function titleHTML(t){ const m=t.match(/^(.*?)(\S+)$/); return m?esc(m[1])+'<em>'+esc(m[2])+'</em>':esc(t); }
+
+function renderLesson(l){
+  const idx=LESSONS.indexOf(l), done=store.get('m3-done',{}), open=store.get('m3-open-'+l.id,[0]);
+  const blocks=l.blocks.map((b,i)=>`<section class="blk ${open.includes(i)?'open':''}" style="--i:${i}" data-b="${i}">
+    <button class="bh" type="button" aria-expanded="${open.includes(i)}"><span class="bn">${String(i+1).padStart(2,'0')}</span><span><h3>${esc(b.h)}</h3><small>${esc(b.s)}</small></span><span class="pm" aria-hidden="true"></span></button>
+    <div class="bb">${b.c.map(piece).join('')}</div></section>`).join('');
+  const prev = idx>0?`<button class="btn" data-go="${LESSONS[idx-1].id}">← Урок ${LESSONS[idx-1].no}</button>`:'<span></span>';
+  const next = idx<LESSONS.length-1?`<button class="btn primary" data-go="${LESSONS[idx+1].id}">Урок ${LESSONS[idx+1].no} →</button>`:'<span></span>';
+  $('#main').innerHTML=`
+  <div class="lh">
+    <div class="rubrics"><span class="rubric t">Урок ${l.no}</span><span class="rubric b">${esc(l.block)}</span></div>
+    <h2>${titleHTML(l.title)}</h2>
+    <p class="can"><b>После урока вы сможете</b> ${esc(l.can)}</p>
+    <div class="need"><span>Понадобится:</span>${l.need.map(n=>`<span class="chip">${esc(n)}</span>`).join('')}</div>
+    <div class="tools"><button class="tbtn" id="openAll" type="button">Раскрыть все блоки</button><button class="tbtn" id="closeAll" type="button">Свернуть</button></div>
+  </div>
+  <div class="blocks">${blocks}</div>
+  <section class="hw"><div class="rubrics" style="margin:0"><span class="rubric t">Задание к уроку ${l.no}</span></div>
+    <h3>${l.hw.t}</h3>${checklist(l.hw.tasks,'m3-hw-'+l.id)}
+    <p class="donebox"><b>Готово, если</b> ${esc(l.hw.done)}</p>
+    ${l.ready?`<h3>Итог <em>модуля</em></h3><p>Проверьте перед модулем 4.</p>${checklist(l.ready,'m3-ready')}`:''}
+    <button class="finish ${done[l.id]?'on':''}" id="finish" type="button">${done[l.id]?'Урок пройден ✓':'Отметить урок пройденным'}</button>
+  </section>
+  <div class="pager">${prev}${next}</div>`;
+  bind(l);
+}
+function bind(l){
+  const saveOpen=()=>store.set('m3-open-'+l.id,[...document.querySelectorAll('.blk.open')].map(b=>+b.dataset.b));
+  document.querySelectorAll('.blk .bh').forEach(h=>h.onclick=()=>{ const b=h.parentElement; b.classList.toggle('open'); h.setAttribute('aria-expanded',b.classList.contains('open')); saveOpen(); });
+  $('#openAll').onclick=()=>{ document.querySelectorAll('.blk').forEach(b=>{b.classList.add('open');b.querySelector('.bh').setAttribute('aria-expanded','true');}); saveOpen(); };
+  $('#closeAll').onclick=()=>{ document.querySelectorAll('.blk').forEach(b=>{b.classList.remove('open');b.querySelector('.bh').setAttribute('aria-expanded','false');}); saveOpen(); };
+  document.querySelectorAll('[data-tabs]').forEach(box=>box.querySelectorAll('[role=tab]').forEach(t=>t.onclick=()=>{
+    box.querySelectorAll('[role=tab]').forEach(x=>x.setAttribute('aria-selected',x===t));
+    box.querySelectorAll('.tp').forEach(p=>p.hidden=p.dataset.p!==t.dataset.k);
+  }));
+  document.querySelectorAll('[data-reveal]').forEach(b=>b.onclick=()=>{ const a=b.nextElementSibling; a.hidden=!a.hidden; b.textContent=a.hidden?b.textContent.replace('Скрыть','Показать'):b.textContent.replace('Показать','Скрыть'); });
+  document.querySelectorAll('[data-copy]').forEach(b=>b.onclick=()=>{
+    const pre=b.closest('.prompt').querySelector('pre');
+    const ok=()=>{ b.textContent='Скопировано'; b.classList.add('done'); setTimeout(()=>{b.textContent='Копировать';b.classList.remove('done');},1600); };
+    const fb=()=>{ const r=document.createRange(); r.selectNodeContents(pre); const s=getSelection(); s.removeAllRanges(); s.addRange(r); b.textContent='Выделено — Cmd/Ctrl+C'; };
+    try{ navigator.clipboard.writeText(pre.textContent).then(ok,fb); }catch(e){ fb(); }
+  });
+  document.querySelectorAll('input[data-k]').forEach(cb=>cb.onchange=()=>{ const k=cb.dataset.k,s=store.get(k,{}); s[cb.dataset.i]=cb.checked; store.set(k,s); });
+  document.querySelectorAll('[data-go]').forEach(b=>b.onclick=()=>{ location.hash=b.dataset.go; });
+  $('#finish').onclick=()=>{ const d=store.get('m3-done',{}); d[l.id]=!d[l.id]; store.set('m3-done',d); renderToc(); const f=$('#finish'); f.classList.toggle('on',d[l.id]); f.textContent=d[l.id]?'Урок пройден ✓':'Отметить урок пройденным'; };
+}
+function route(e){
+  const h=(location.hash||'').slice(1);
+  view = LESSONS.some(l=>l.id===h) ? h : store.get('m3-view','l1');
+  if(!LESSONS.some(l=>l.id===view)) view='l1';
+  store.set('m3-view',view);
+  renderToc(); renderLesson(LESSONS.find(l=>l.id===view));
+  if(e) document.querySelector('.grid').scrollIntoView({block:'start'});
+}
+window.addEventListener('hashchange',route);
+route();
+
+/* ---------- скачивание готовых файлов ----------
+   В просмотрщике claude.ai — через его окно сохранения; на обычном сайте — простая ссылка. */
+let DL=null;
+if(window.claude && typeof window.claude.use==='function') window.claude.use('downloads').then(d=>{DL=d;}).catch(()=>{});
+document.addEventListener('click',e=>{
+  const a=e.target.closest('a[download]'); if(!a||!DL) return;
+  e.preventDefault();
+  fetch(a.getAttribute('href')).then(r=>{ if(!r.ok) throw {code:'unavailable'}; return r.blob(); })
+    .then(b=>DL.save({filename:a.getAttribute('download'),data:b}))
+    .catch(err=>{ if(err&&(err.code==='declined')) return; window.open(a.href,'_blank','noopener'); });
+});
+</script>
+</body>
+</html>
